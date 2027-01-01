@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function role() { return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role; }
+    function isOwner()  { return request.auth != null && role() == 'owner'; }
+    function isMember() { return request.auth != null && role() in ['owner', 'worker']; }
+
+    // Pakistan (UTC+5) ke hisaab se "kal" ki tareekh, number mein: 20270102.  +5 ghantay -24 ghantay = -19
+    function yesterday() {
+      let t = request.time - duration.value(19, 'h');
+      return t.year() * 10000 + t.month() * 100 + t.day();
+    }
+    // Likhna: owner har din, worker sirf aaj aur kal. Dekhna: dono sab kuch
+    function canUse(day) { return isOwner() || (isMember() && day >= yesterday()); }
+    // Kharche: owner har mahina, worker is mahine aur pichle mahine ke
+    function canUseMonth(m) {
+      let t = request.time + duration.value(5, 'h') - duration.value(31, 'd');
+      return isOwner() || (isMember() && m >= t.year() * 100 + t.month());
+    }
+    function goodAmount(a) { return a is int && a > 0 && a < 100000000; }
+
+    // Members sirf Firebase console se bante hain
+    match /members/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isMember());
+      allow list: if isMember();             // hissay par dono ke naam dikhane ke liye
+    }
+
+    match /customers/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember() && request.resource.data.name is string && request.resource.data.balance is int;
+    }
+
+    match /udhar/{id} {
+      allow read: if isMember();
+      allow create: if canUse(request.resource.data.day)
+        && request.resource.data.type in ['udhar', 'wapsi'] && goodAmount(request.resource.data.amount);
+      allow delete: if resource != null && canUse(resource.data.day);
+    }
+
+    match /days/{d} {
+      allow read: if isMember();
+      allow create, update: if canUse(int(d)) && request.resource.data.day == int(d);
+
+      match /purchases/{id} {
+        allow read: if isMember();
+        allow create: if canUse(int(d)) && goodAmount(request.resource.data.amount);
+        allow delete: if resource != null && canUse(int(d));
+      }
+    }
+
+    match /months/{m}/expenses/{id} {
+      allow read: if isMember();
+      allow create: if canUseMonth(int(m)) && request.resource.data.title is string && goodAmount(request.resource.data.amount);
+      allow delete: if resource != null && canUseMonth(int(m));
+    }
+  }
+}

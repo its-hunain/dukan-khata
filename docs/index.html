@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dukan Khata</title>
+<meta name="theme-color" content="#0e4f38">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dukan Khata">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<section id="loading" class="gate"><p>Khul raha hai…</p></section>
+
+<section id="login" class="gate" hidden>
+  <form id="loginForm">
+    <h1>Dukan Khata</h1>
+    <label>Email<input name="email" type="email" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="primary">Andar jaen</button>
+  </form>
+</section>
+
+<section id="blocked" class="gate" hidden>
+  <div>
+    <h1>Ijazat baqi hai</h1>
+    <p>Login ho gaya, lekin is account ko abhi dukan mein shamil nahi kiya gaya. Firebase ke <b>members</b> mein ye ID daalein:</p>
+    <code id="uid"></code>
+    <button class="plain" data-logout>Dusre account se login</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <p id="demoBar" class="bar" hidden>Demo hai. Yahan likha hua asli hisaab mein nahi jata.</p>
+  <p id="offBar" class="bar" hidden>Internet nahi hai. Likhte rahein, net aate hi sab save ho jayega.</p>
+
+  <header>
+    <button id="prev" class="nav" aria-label="Pichla">‹</button>
+    <div class="when"><strong id="whenMain"></strong><span id="whenSub"></span></div>
+    <button id="next" class="nav" aria-label="Agla">›</button>
+  </header>
+
+  <main>
+    <!-- UDHAR -->
+    <section id="v-udhar" class="view">
+      <form id="udharForm" class="sheet" autocomplete="off">
+        <div class="switch" role="radiogroup" aria-label="Qisam">
+          <label><input type="radio" name="type" value="udhar" checked><span>Udhar diya</span></label>
+          <label><input type="radio" name="type" value="wapsi"><span>Wapsi mili</span></label>
+        </div>
+        <label>Kis ka naam<input name="name" maxlength="60" autocapitalize="words" autocomplete="off" required></label>
+        <div id="suggest" class="chips"></div>
+        <label>Raqam<span class="money"><i>Rs</i><input name="amount" inputmode="numeric" maxlength="12" required></span></label>
+        <label>Kya liya <small>(zaroori nahi)</small><input name="note" maxlength="100"></label>
+        <button class="primary">Udhar likhein</button>
+      </form>
+      <h2><span>Is din ki entries</span><span id="udharSum"></span></h2>
+      <ul id="udharList" class="rows"></ul>
+      <h2><span>Kis par kitna baqi</span><span id="baqiSum"></span></h2>
+      <input id="search" type="search" placeholder="Naam dhoondein" aria-label="Naam dhoondein">
+      <ul id="custList" class="rows"></ul>
+    </section>
+
+    <!-- DIN -->
+    <section id="v-din" class="view" hidden>
+      <div class="sum">
+        <div><span>Collection</span><b id="dCol"></b></div>
+        <div><span>Maal ki payment</span><b id="dMaal"></b></div>
+        <div class="total"><span>Baqi cash</span><b id="dNet"></b></div>
+      </div>
+      <form id="colForm" class="sheet" autocomplete="off">
+        <label>Din ki kul collection<span class="money"><i>Rs</i><input name="amount" inputmode="numeric" maxlength="12" required></span></label>
+        <p class="help">Maal walay ko dene se <b>pehle</b> ki poori raqam likhein. Maal ki payment app khud minus karegi.</p>
+        <button class="primary">Collection save karein</button>
+      </form>
+      <form id="maalForm" class="sheet" autocomplete="off">
+        <label>Maal wala<input name="supplier" maxlength="60" autocapitalize="words" required></label>
+        <label>Kitni payment ki<span class="money"><i>Rs</i><input name="amount" inputmode="numeric" maxlength="12" required></span></label>
+        <label>Kya maal aya <small>(zaroori nahi)</small><input name="note" maxlength="100"></label>
+        <button class="primary">Maal likhein</button>
+      </form>
+      <h2><span>Is din ka maal</span></h2>
+      <ul id="maalList" class="rows"></ul>
+    </section>
+
+    <!-- MAHINA -->
+    <section id="v-mahina" class="view" hidden>
+      <div class="sum">
+        <div><span>Kul collection</span><b id="mCol"></b></div>
+        <div><span>Maal ki payment</span><b id="mMaal"></b></div>
+        <div><span>Dukan ke kharche</span><b id="mKh"></b></div>
+        <div class="total"><span id="mNetT"></span><b id="mNet"></b></div>
+      </div>
+      <p class="warn" id="mWarn" hidden></p>
+      <div class="split">
+        <div><span id="s1n"></span><b id="s1"></b><small>50%</small></div>
+        <div><span id="s2n"></span><b id="s2"></b><small>50%</small></div>
+      </div>
+      <p class="help">Jo udhar abhi wapas nahi aya wo profit mein shamil nahi. Wapsi jis din collection mein aye gi, us mahine ginay gi.</p>
+      <form id="khForm" class="sheet" autocomplete="off">
+        <label>Kis cheez ka kharcha<input name="title" maxlength="60" autocapitalize="sentences" required></label>
+        <div id="khChips" class="chips"></div>
+        <label>Raqam<span class="money"><i>Rs</i><input name="amount" inputmode="numeric" maxlength="12" required></span></label>
+        <p class="help">Agar kharcha galle se diya tha aur us din ki collection us ke baad gini thi, to yahan dobara na likhein.</p>
+        <button class="primary">Kharcha likhein</button>
+      </form>
+      <h2><span>Is mahine ke kharche</span></h2>
+      <ul id="khList" class="rows"></ul>
+      <div class="sum">
+        <div><span>Is mahine udhar diya</span><b id="mUdhar"></b></div>
+        <div><span>Is mahine wapsi mili</span><b id="mWapsi"></b></div>
+        <div class="total"><span>Logon par kul baqi (aaj tak)</span><b id="mBaqi"></b></div>
+      </div>
+      <h2><span>Din ba din</span></h2>
+      <div class="days" id="dayList"></div>
+      <button class="plain" data-logout>Logout</button>
+    </section>
+  </main>
+
+  <nav id="tabs">
+    <button data-tab="udhar">Udhar</button>
+    <button data-tab="din">Din ka hisaab</button>
+    <button data-tab="mahina">Mahina</button>
+  </nav>
+</div>
+
+<dialog id="ledger">
+  <div class="dhead"><div><h3 id="lName"></h3><p id="lBal"></p></div><button class="nav" id="lClose" aria-label="Band karein">×</button></div>
+  <ul id="lList" class="rows"></ul>
+</dialog>
+
+<dialog id="ask">
+  <h3 id="askT"></h3><p id="askP"></p>
+  <div class="two"><button class="plain" id="askNo">Rehne dein</button><button class="danger" id="askYes">Mita dein</button></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
