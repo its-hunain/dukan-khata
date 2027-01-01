@@ -21,7 +21,7 @@ function put(s, kind, e) {
   const id = 'x' + ++s.n, at = Date.now() + s.n;
   if (kind === 'kharcha') return s.expenses.push({ ...e, id, at, by: 'Demo' });
   const day = s.days[e.day] ??= { day: e.day };
-  if (kind === 'col') day.collection = e.amount;
+  if (kind === 'col') { day.collection = e.amount; day.collectionBy = 'Demo'; }
   if (kind === 'maal') { s.purchases.push({ ...e, id, at, by: 'Demo' }); day.maal = (day.maal || 0) + e.amount; }
   if (kind === 'udhar') {
     let c = e.customer ? s.customers.find(c => c.id === e.customer.id) : s.customers.find(c => c.name === e.name);

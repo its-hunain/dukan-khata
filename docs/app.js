@@ -184,6 +184,7 @@ const hasCol = d => d.collection != null;
 function drawDay(d) {
   dayDoc = d; const maal = d.maal || 0;
   $('dCol').textContent = hasCol(d) ? rs(d.collection) : 'Abhi nahi likhi';
+  $('dColBy').textContent = hasCol(d) && d.collectionBy ? `(${d.collectionBy} ne likhi)` : '';
   $('dMaal').textContent = maal ? '− ' + rs(maal) : rs(0);
   $('dNet').textContent = hasCol(d) ? rs(d.collection - maal) : '…';
   $('dNet').className = hasCol(d) && d.collection < maal ? 'out' : '';
