@@ -48,16 +48,16 @@ store.onUser(u => {
 $('loginForm').onsubmit = async e => {
   e.preventDefault(); const f = e.target, b = f.querySelector('button');
   $('loginErr').textContent = ''; b.disabled = true;
-  try { await store.login(f.email.value.trim(), f.password.value); f.reset(); }
+  try { await store.login(f.user.value, f.password.value); f.reset(); }
   catch (x) {
     $('loginErr').textContent = x.code === 'auth/network-request-failed' ? 'Internet nahi hai. Pehli dafa login ke liye net chahiye.'
       : x.code === 'auth/too-many-requests' ? 'Bohat dafa ghalat hua. Thori der baad koshish karein.'
-      : /invalid|user-not-found|wrong-password/.test(x.code) ? 'Email ya password ghalat hai.' : 'Login nahi hua: ' + x.code;
+      : /invalid|user-not-found|wrong-password/.test(x.code) ? 'Login naam ya password ghalat hai.' : 'Login nahi hua: ' + x.code;
   }
   b.disabled = false;
 };
 document.querySelectorAll('[data-logout]').forEach(b => b.onclick = async () => {
-  if (await ask('Logout karein?', 'Dobara kholne ke liye email aur password chahiye hoga.', 'Logout')) store.logout();
+  if (await ask('Logout karein?', 'Dobara kholne ke liye login naam aur password chahiye hoga.', 'Logout')) store.logout();
 });
 
 // ---------- tareekh aur tabs ----------

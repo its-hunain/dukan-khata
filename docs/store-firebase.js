@@ -34,7 +34,11 @@ export function createStore(onError, config = firebaseConfig) {
         }, () => cb({ uid: u.uid, role: null }));
       });
     },
-    login: (email, password) => F.signInWithEmailAndPassword(auth, email, password),
+    // Firebase ko email chahiye, logon ko nahi: "abbu" khud abbu@<authDomain> ban jata hai
+    login(name, password) {
+      const n = name.trim().toLowerCase().replace(/\s+/g, '');
+      return F.signInWithEmailAndPassword(auth, n.includes('@') ? n : `${n}@${config.authDomain}`, password);
+    },
     logout: () => F.signOut(auth),
 
     watchCustomers: cb => list(col('customers'), cb),

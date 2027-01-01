@@ -8,7 +8,11 @@ Chhoti grocery shop ke liye PWA: udhar, rooz ki collection, maal ki payment, duk
 Project `dukan-khata-ece17`: Email/Password login on, Firestore Standard `(default)` Mumbai (`asia-south1`) mein, `firestore.rules` publish, aur web config `docs/firebase-config.js` mein.
 
 ### 2. Do accounts
-1. Authentication > Users > **Add user**: ek walid sahib ka, ek worker ka (email + password).
+1. Authentication > Users > **Add user**. Asli email ki zaroorat nahi, ye do likhein aur apni marzi ka password (kam az kam 6 harf) dein:
+   - walid sahib: `abbu@dukan-khata-ece17.firebaseapp.com`
+   - worker: `worker@dukan-khata-ece17.firebaseapp.com`
+
+   App mein wo sirf `abbu` ya `worker` aur password likhenge. Password bhool jaen to email se reset nahi hoga: user delete kar ke dobara banaein aur `members` mein naye UID ka document banaein. Hisaab ka data is se nahi jata.
 2. Har user ka **User UID** copy karein.
 3. Firestore mein `members` naam ki collection banaein. Har user ke liye ek document, jis ki **Document ID us ka UID** ho:
 
