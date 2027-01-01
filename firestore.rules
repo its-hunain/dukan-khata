@@ -20,6 +20,23 @@ service cloud.firestore {
     }
     function goodAmount(a) { return a is int && a > 0 && a < 100000000; }
 
+    // Mitane ya collection badalne ke sath usi batch mein log lazmi hai
+    function logged(id) { return existsAfter(/databases/$(database)/documents/logs/$(id)); }
+    function collectionOk() {
+      let was = resource.data.get('collection', -1);
+      return was == -1 || request.resource.data.collection == was
+        || (request.resource.data.collectionLog != resource.data.get('collectionLog', '') && logged(request.resource.data.collectionLog));
+    }
+
+    // Tabdeeliyan: sirf apne naam se ban sakti hain, badal ya mit nahi saktin
+    match /logs/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.by == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.name
+        && request.resource.data.at == request.time
+        && request.resource.data.month is int && request.resource.data.text is string && request.resource.data.text.size() < 300;
+    }
+
     // Members sirf Firebase console se bante hain
     match /members/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || isMember());
@@ -35,24 +52,25 @@ service cloud.firestore {
       allow read: if isMember();
       allow create: if canUse(request.resource.data.day)
         && request.resource.data.type in ['udhar', 'wapsi'] && goodAmount(request.resource.data.amount);
-      allow delete: if resource != null && canUse(resource.data.day);
+      allow delete: if resource != null && canUse(resource.data.day) && logged(id);
     }
 
     match /days/{d} {
       allow read: if isMember();
-      allow create, update: if canUse(int(d)) && request.resource.data.day == int(d);
+      allow create: if canUse(int(d)) && request.resource.data.day == int(d);
+      allow update: if canUse(int(d)) && request.resource.data.day == int(d) && collectionOk();
 
       match /purchases/{id} {
         allow read: if isMember();
         allow create: if canUse(int(d)) && goodAmount(request.resource.data.amount);
-        allow delete: if resource != null && canUse(int(d));
+        allow delete: if resource != null && canUse(int(d)) && logged(id);
       }
     }
 
     match /months/{m}/expenses/{id} {
       allow read: if isMember();
       allow create: if canUseMonth(int(m)) && request.resource.data.title is string && goodAmount(request.resource.data.amount);
-      allow delete: if resource != null && canUseMonth(int(m));
+      allow delete: if resource != null && canUseMonth(int(m)) && logged(id);
     }
   }
 }

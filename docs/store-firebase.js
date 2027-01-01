@@ -5,6 +5,7 @@
    days/{yyyymmdd}              day, collection, maal, udhar, wapsi   (din ke totals)
    days/{yyyymmdd}/purchases/{id}  supplier, amount, note, by, at
    months/{yyyymm}/expenses/{id}   title, amount, by, at
+   logs/{id}                    month, text, info, by, uid, at   (mitayi/badli entries; rules isay lazmi karte hain)
    Har entry aur us ka total ek hi batch mein likhte hain, is liye dono hamesha milte hain. */
 import * as F from './vendor/firebase.js';
 import { firebaseConfig } from './firebase-config.js';
@@ -19,6 +20,8 @@ export function createStore(onError, config = firebaseConfig) {
   // Offline mein commit ka jawab net aane par milta hai, is liye intezar nahi karte
   const send = b => { b.commit().catch(onError); };
   let who = '';
+  // Mitane ka log usi id par banta hai jo entry ki thi, rules isi se check karte hain
+  const log = (b, id, l) => b.set(ref('logs', id), { ...l, by: who, uid: auth.currentUser?.uid || '', at: F.serverTimestamp() });
 
   return {
     demo: false,
@@ -34,7 +37,7 @@ export function createStore(onError, config = firebaseConfig) {
         }, () => cb({ uid: u.uid, role: null }));
       });
     },
-    // Firebase ko email chahiye, logon ko nahi: "abbu" khud abbu@<authDomain> ban jata hai
+    // Firebase ko email chahiye, logon ko nahi: "irfan" khud irfan@<authDomain> ban jata hai
     login(name, password) {
       const n = name.trim().toLowerCase().replace(/\s+/g, '');
       return F.signInWithEmailAndPassword(auth, n.includes('@') ? n : `${n}@${config.authDomain}`, password);
@@ -49,6 +52,9 @@ export function createStore(onError, config = firebaseConfig) {
     watchMonth: (m, cb) => list(F.query(col('days'), F.where('day', '>=', m * 100), F.where('day', '<=', m * 100 + 31)), cb),
 
     watchExpenses: (m, cb) => list(col('months', String(m), 'expenses'), cb),
+    watchLogs: (m, cb) => F.onSnapshot(F.query(col('logs'), F.where('month', '==', m)), s => cb(s.docs.map(d => {
+      const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, ...x, at: x.at.toMillis() };
+    })), onError),
     watchMembers: cb => list(col('members'), cb),
 
     addExpense({ month, title, amount }) {
@@ -56,7 +62,7 @@ export function createStore(onError, config = firebaseConfig) {
       b.set(F.doc(col('months', String(month), 'expenses')), { title, amount, by: who, at: Date.now() });
       send(b);
     },
-    deleteExpense(month, e) { const b = F.writeBatch(db); b.delete(ref('months', String(month), 'expenses', e.id)); send(b); },
+    deleteExpense(month, e, l) { const b = F.writeBatch(db); log(b, e.id, l); b.delete(ref('months', String(month), 'expenses', e.id)); send(b); },
     addUdhar({ day, customer, name, type, amount, note }) {
       const b = F.writeBatch(db), c = customer ? ref('customers', customer.id) : F.doc(col('customers'));
       b.set(c, { name, balance: inc(type === 'udhar' ? amount : -amount) }, { merge: true });
@@ -64,16 +70,17 @@ export function createStore(onError, config = firebaseConfig) {
       b.set(dayRef(day), { day, [type]: inc(amount) }, { merge: true });
       send(b);
     },
-    deleteUdhar(e) {
-      const b = F.writeBatch(db);
+    deleteUdhar(e, l) {
+      const b = F.writeBatch(db); log(b, e.id, l);
       b.delete(ref('udhar', e.id));
       b.set(ref('customers', e.customerId), { balance: inc(e.type === 'udhar' ? -e.amount : e.amount) }, { merge: true });
       b.set(dayRef(e.day), { day: e.day, [e.type]: inc(-e.amount) }, { merge: true });
       send(b);
     },
-    setCollection(day, amount) {
-      const b = F.writeBatch(db);
-      b.set(dayRef(day), { day, collection: amount, collectionBy: who }, { merge: true });
+    setCollection(day, amount, l) {
+      const b = F.writeBatch(db), d = { day, collection: amount, collectionBy: who };
+      if (l) { d.collectionLog = F.doc(col('logs')).id; log(b, d.collectionLog, l); }
+      b.set(dayRef(day), d, { merge: true });
       send(b);
     },
     addPurchase({ day, supplier, amount, note }) {
@@ -82,8 +89,8 @@ export function createStore(onError, config = firebaseConfig) {
       b.set(dayRef(day), { day, maal: inc(amount) }, { merge: true });
       send(b);
     },
-    deletePurchase(day, p) {
-      const b = F.writeBatch(db);
+    deletePurchase(day, p, l) {
+      const b = F.writeBatch(db); log(b, p.id, l);
       b.delete(ref('days', String(day), 'purchases', p.id));
       b.set(dayRef(day), { day, maal: inc(-p.amount) }, { merge: true });
       send(b);

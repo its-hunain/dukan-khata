@@ -1,9 +1,9 @@
 // Demo: Firebase ke baghair, misaal ke data ke sath. Bilkul wohi functions jo store-firebase.js mein hain.
 import { today, addDays, monthOf, addMonths } from './util.js';
-const KEY = 'dukan-demo-2';
+const KEY = 'dukan-demo-3';
 
 function seed() {
-  const s = { n: 0, customers: [], udhar: [], days: {}, purchases: [], expenses: [] }, t = today();
+  const s = { n: 0, customers: [], udhar: [], days: {}, purchases: [], expenses: [], logs: [] }, t = today();
   const names = ['Aslam bhai', 'Rashid Tailor', 'Bilal', 'Haji Sahib', 'Nasreen baji'];
   const sup = ['Cold drink wala', 'Biscuit wala', 'Atta chakki', 'Doodh wala'];
   for (let i = 40; i >= 1; i--) {
@@ -37,6 +37,7 @@ export function createStore() {
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
   s ||= seed();
   const changed = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} subs.forEach(f => f()); };
+  const log = l => { if (l) s.logs.push({ ...l, by: 'Demo', at: Date.now(), id: 'l' + ++s.n }); };
   const watch = (get, cb) => { const f = () => cb(structuredClone(get())); subs.add(f); queueMicrotask(() => subs.has(f) && f()); return () => subs.delete(f); };
   const role = new URLSearchParams(location.search).get('role') === 'worker' ? 'worker' : 'owner';
   return {
@@ -50,17 +51,19 @@ export function createStore() {
     watchPurchases: (d, cb) => watch(() => s.purchases.filter(e => e.day === d), cb),
     watchMonth: (m, cb) => watch(() => Object.values(s.days).filter(d => Math.floor(d.day / 100) === m), cb),
     watchExpenses: (m, cb) => watch(() => s.expenses.filter(e => e.month === m), cb),
+    watchLogs: (m, cb) => watch(() => s.logs.filter(l => l.month === m), cb),
     watchMembers: cb => watch(() => [{ role: 'owner', name: 'Abbu' }, { role: 'worker', name: 'Partner' }], cb),
     addExpense(e) { put(s, 'kharcha', e); changed(); },
-    deleteExpense(m, e) { s.expenses = s.expenses.filter(x => x.id !== e.id); changed(); },
+    deleteExpense(m, e, l) { log(l); s.expenses = s.expenses.filter(x => x.id !== e.id); changed(); },
     addUdhar(e) { put(s, 'udhar', e); changed(); },
-    deleteUdhar(e) {
+    deleteUdhar(e, l) {
+      log(l);
       s.udhar = s.udhar.filter(x => x.id !== e.id);
       s.customers.find(c => c.id === e.customerId).balance += e.type === 'udhar' ? -e.amount : e.amount;
       s.days[e.day][e.type] -= e.amount; changed();
     },
-    setCollection(day, amount) { put(s, 'col', { day, amount }); changed(); },
+    setCollection(day, amount, l) { log(l); put(s, 'col', { day, amount }); changed(); },
     addPurchase(e) { put(s, 'maal', e); changed(); },
-    deletePurchase(day, p) { s.purchases = s.purchases.filter(x => x.id !== p.id); s.days[day].maal -= p.amount; changed(); }
+    deletePurchase(day, p, l) { log(l); s.purchases = s.purchases.filter(x => x.id !== p.id); s.days[day].maal -= p.amount; changed(); }
   };
 }

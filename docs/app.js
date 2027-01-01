@@ -78,8 +78,8 @@ function open() {
     viewSubs.push(store.watchDay(day, drawDay), store.watchPurchases(day, drawMaal));
   }
   if (m) {
-    monthDays = []; expenses = []; drawMonth();
-    viewSubs.push(store.watchMonth(month, d => { monthDays = d; drawMonth(); }), store.watchExpenses(month, x => { expenses = x; drawMonth(); }));
+    monthDays = []; expenses = []; drawMonth(); drawLogs([]);
+    viewSubs.push(store.watchLogs(month, drawLogs), store.watchMonth(month, d => { monthDays = d; drawMonth(); }), store.watchExpenses(month, x => { expenses = x; drawMonth(); }));
   }
 }
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
@@ -103,6 +103,16 @@ function amountOf(f, zeroOk) {
   const d = digits(f.amount.value), n = +d;
   if (!d || (!n && !zeroOk)) { toast('Raqam likhein.', true); f.amount.focus(); return null; }
   return n;
+}
+
+// ---------- tabdeeliyan ----------
+const wrote = e => e.by ? `, ${e.by} ne likhi thi` : '';
+const logDay = (d, text, e) => ({ month: monthOf(d), text, info: `${dayLong(d)} ki entry${e ? wrote(e) : ''}` });
+const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+function drawLogs(l) {
+  $('logList').replaceChildren(...(l.length ? l.sort(newest).map(x => {
+    const li = h('li'), w = h('div', 'who'); w.append(h('strong', '', `${x.by || 'Kisi'} ne ${x.text}`), h('span', '', clock.format(x.at)), h('span', '', x.info)); li.append(w); return li;
+  }) : [h('li', 'empty', 'Is mahine koi entry mitayi ya badli nahi gayi.')]));
 }
 
 // ---------- udhar ----------
@@ -144,7 +154,7 @@ const signed = e => (e.type === 'udhar' ? '' : '−') + num(e.amount);
 const newest = (a, b) => b.at - a.at;
 function udharRow(e, title, small) {
   return row(title, small, signed(e), e.type === 'udhar' ? 'out' : 'in', canWrite(e.day) && (async () => {
-    if (await ask('Ye entry mita dein?', `${e.name}, ${rs(e.amount)} ${e.type}, ${dayLong(e.day)}. Baqi raqam khud theek ho jayegi.`)) { store.deleteUdhar(e); toast('Entry mita di'); }
+    if (await ask('Ye entry mita dein?', `${e.name}, ${rs(e.amount)} ${e.type}, ${dayLong(e.day)}. Baqi raqam khud theek ho jayegi.`)) { store.deleteUdhar(e, logDay(e.day, `${e.name} ka ${rs(e.amount)} ${e.type} mitaya`, e)); toast('Entry mita di'); }
   }));
 }
 function drawUdhar(list) {
@@ -197,7 +207,7 @@ cf.onsubmit = async e => {
   const old = dayDoc.collection, d = day;
   if (old === n) return toast('Yehi raqam pehle se likhi hai');
   if (old != null && !await ask('Collection badal dein?', `${rs(old)} ki jagah ${rs(n)} ho jayegi.`, 'Badal dein')) return;
-  colDirty = false; store.setCollection(d, n); toast(`Collection ${rs(n)} save ho gayi`); document.activeElement.blur();
+  colDirty = false; store.setCollection(d, n, old != null ? logDay(d, `collection ${rs(old)} se ${rs(n)} kar di`, { by: dayDoc.collectionBy }) : null); toast(`Collection ${rs(n)} save ho gayi`); document.activeElement.blur();
 };
 mf.onsubmit = e => {
   e.preventDefault();
@@ -209,7 +219,7 @@ mf.onsubmit = e => {
 function drawMaal(list) {
   const d = day;
   fill($('maalList'), list.sort(newest).map(p => row(p.supplier, sub(p), num(p.amount), 'out', canWrite(d) && (async () => {
-    if (await ask('Ye maal mita dein?', `${p.supplier}, ${rs(p.amount)}. Raqam collection mein wapas aa jayegi.`)) { store.deletePurchase(d, p); toast('Entry mita di'); }
+    if (await ask('Ye maal mita dein?', `${p.supplier}, ${rs(p.amount)}. Raqam collection mein wapas aa jayegi.`)) { store.deletePurchase(d, p, logDay(d, `${p.supplier} ki ${rs(p.amount)} payment mitayi`, p)); toast('Entry mita di'); }
   }))), 'Is din koi maal nahi aya.');
 }
 
@@ -225,7 +235,7 @@ function drawMonth() {
   $('s1n').textContent = nm('owner', 'Malik'); $('s2n').textContent = nm('worker', 'Partner');
   $('s1').textContent = $('s2').textContent = rs(Math.abs(profit) / 2);
   fill($('khList'), [...expenses].sort(newest).map(e => row(e.title, e.by, num(e.amount), 'out', canWriteMonth(mon) && (async () => {
-    if (await ask('Ye kharcha mita dein?', `${e.title}, ${rs(e.amount)}, ${monthName(mon)}. Profit aur dono hissay khud theek ho jayenge.`)) { store.deleteExpense(mon, e); toast('Kharcha mita diya'); }
+    if (await ask('Ye kharcha mita dein?', `${e.title}, ${rs(e.amount)}, ${monthName(mon)}. Profit aur dono hissay khud theek ho jayenge.`)) { store.deleteExpense(mon, e, { month: mon, text: `${e.title} ka ${rs(e.amount)} kharcha mitaya`, info: `${monthName(mon)} ka kharcha${wrote(e)}` }); toast('Kharcha mita diya'); }
   }))), 'Is mahine abhi koi kharcha nahi likha.');
   $('mUdhar').textContent = rs(sum('udhar')); $('mWapsi').textContent = rs(sum('wapsi'));
   const used = days.filter(d => hasCol(d) || d.maal).sort((a, b) => b.day - a.day), missing = used.filter(d => !hasCol(d)).length;

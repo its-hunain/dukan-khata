@@ -9,17 +9,17 @@ Project `dukan-khata-ece17`: Email/Password login on, Firestore Standard `(defau
 
 ### 2. Do accounts
 1. Authentication > Users > **Add user**. Asli email ki zaroorat nahi, ye do likhein aur apni marzi ka password (kam az kam 6 harf) dein:
-   - walid sahib: `abbu@dukan-khata-ece17.firebaseapp.com`
-   - worker: `worker@dukan-khata-ece17.firebaseapp.com`
+   - walid sahib (Irfan): `irfan@dukan-khata-ece17.firebaseapp.com`
+   - worker (Tahir): `tahir@dukan-khata-ece17.firebaseapp.com`
 
-   App mein wo sirf `abbu` ya `worker` aur password likhenge. Password bhool jaen to email se reset nahi hoga: user delete kar ke dobara banaein aur `members` mein naye UID ka document banaein. Hisaab ka data is se nahi jata.
+   App mein wo sirf `irfan` ya `tahir` aur password likhenge. Password bhool jaen to email se reset nahi hoga: user delete kar ke dobara banaein aur `members` mein naye UID ka document banaein. Hisaab ka data is se nahi jata.
 2. Har user ka **User UID** copy karein.
 3. Firestore mein `members` naam ki collection banaein. Har user ke liye ek document, jis ki **Document ID us ka UID** ho:
 
 | Field | Type | Walid sahib | Worker |
 |---|---|---|---|
 | `role` | string | `owner` | `worker` |
-| `name` | string | un ka naam | us ka naam |
+| `name` | string | `Irfan` | `Tahir` |
 
 `name` har entry ke sath aur mahine ke hissay par likha aata hai.
 
@@ -38,6 +38,7 @@ Repo ki Settings > Pages mein Branch `main`, folder `/docs`.
 - [ ] Worker ke phone se udhar, collection aur maal likhein. Walid ke phone par foran nazar aana chahiye.
 - [ ] Dono phones par "Mahina" kholein: naam aur dono hissay ek jaise hon.
 - [ ] Worker ke phone par parson ka din kholein: hisaab dikhe, likhne ka form na aaye.
+- [ ] Ek test entry mitaein aur collection badlein: Mahina ke neeche "Tabdeeliyan" mein naam aur waqt aana chahiye.
 - [ ] Ek mahine ka hisaab register se mila kar dekh lein.
 - [ ] Airplane mode mein ek entry likhein, phir net on karein. Dusre phone par aa jani chahiye.
 
@@ -49,6 +50,8 @@ Repo ki Settings > Pages mein Branch `main`, folder `/docs`.
 | Logon ka khata dekhna | Haan | Haan |
 | Mahine ka hisaab aur hissay dekhna | Haan | Haan |
 | Kharche likhna ya mitana | Koi bhi mahina | Is mahine aur pichle mahine |
+
+Har entry par likhne wale ka naam aata hai. Entry mitane ya collection badalne ka record "Tabdeeliyan" mein rehta hai, aur app se koi usay mita nahi sakta.
 
 ## Hisaab ka tareeqa
 - **Asal profit = kul collection − maal ki payment − dukan ke kharche.** Phir profit ka 50% owner ka, 50% worker ka. Nuqsan ho to wo bhi aadha aadha dikhta hai.
