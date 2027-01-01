@@ -1,5 +1,6 @@
 // Mic: jahan ho sake bola hua likh deta hai (Android), warna chhoti si awaz record karta hai (iPhone, ya net na ho).
 // iPhone ki Home Screen app mein SpeechRecognition bharosemand nahi, is liye wahan seedha recording.
+import { roman } from './roman.js';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const MAX_SEC = 12, MAX_BYTES = 600000;
@@ -26,10 +27,10 @@ export function addMic(input, toast) {
 
   function dictate() {
     const r = new SR(), base = input.value.trim(), g = gen; let fallback = false;
-    r.lang = 'ur-PK'; r.interimResults = true; stop = () => r.stop();
+    r.lang = 'hi-IN'; r.interimResults = true; stop = () => r.stop();
     busy('Bolein, sun raha hun… rokne ke liye dobara dabayein');
     done = new Promise(ok => {
-      r.onresult = e => { if (g === gen) input.value = [base, [...e.results].map(x => x[0].transcript).join(' ').trim()].filter(Boolean).join(' ').slice(0, 100); };
+      r.onresult = e => { if (g === gen) input.value = [base, roman([...e.results].map(x => x[0].transcript).join(' ')).replace(/\s+/g, ' ').trim()].filter(Boolean).join(' ').slice(0, 100); };
       r.onerror = e => {
         if (e.error === 'no-speech') toast('Awaz nahi aayi, dobara bolein.', true);
         else if (e.error === 'not-allowed') toast('Mic ki ijazat dein, phir dobara dabayein.', true);
