@@ -17,8 +17,10 @@ function seed() {
   [['Kiraya', 25000], ['Bijli', 14300], ['Shopper aur safai', 2150]].forEach(([title, amount]) => put(s, 'kharcha', { month: m, title, amount }));
   return s;
 }
-function put(s, kind, e) {
+const voices = new Map();
+function put(s, kind, { voice: v, ...e }) {
   const id = 'x' + ++s.n, at = Date.now() + s.n;
+  if (v) { voices.set(id, v); e.voice = true; }
   if (kind === 'kharcha') return s.expenses.push({ ...e, id, at, by: 'Demo' });
   const day = s.days[e.day] ??= { day: e.day };
   if (kind === 'col') { day.collection = e.amount; day.collectionBy = 'Demo'; }
@@ -28,7 +30,7 @@ function put(s, kind, e) {
     if (!c) s.customers.push(c = { id: 'c' + s.n, name: e.name, balance: 0 });
     c.balance += e.type === 'udhar' ? e.amount : -e.amount;
     day[e.type] = (day[e.type] || 0) + e.amount;
-    s.udhar.push({ day: e.day, customerId: c.id, name: c.name, type: e.type, amount: e.amount, note: e.note, id, at, by: 'Demo' });
+    s.udhar.push({ day: e.day, customerId: c.id, name: c.name, type: e.type, amount: e.amount, note: e.note, voice: e.voice, id, at, by: 'Demo' });
   }
 }
 
@@ -42,6 +44,7 @@ export function createStore() {
   const role = new URLSearchParams(location.search).get('role') === 'worker' ? 'worker' : 'owner';
   return {
     demo: true,
+    getVoice: async id => voices.get(id),
     onUser: cb => queueMicrotask(() => cb({ uid: 'demo', role, name: 'Demo' })),
     login: async () => {}, logout: async () => {},
     watchCustomers: cb => watch(() => s.customers, cb),

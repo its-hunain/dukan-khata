@@ -5,6 +5,7 @@
    days/{yyyymmdd}              day, collection, maal, udhar, wapsi   (din ke totals)
    days/{yyyymmdd}/purchases/{id}  supplier, amount, note, by, at
    months/{yyyymm}/expenses/{id}   title, amount, by, at
+   voices/{entry id}            data (awaz), type            (jis entry mein voice: true ho)
    logs/{id}                    month, text, info, by, uid, at   (mitayi/badli entries; rules isay lazmi karte hain)
    Har entry aur us ka total ek hi batch mein likhte hain, is liye dono hamesha milte hain. */
 import * as F from './vendor/firebase.js';
@@ -23,8 +24,11 @@ export function createStore(onError, config = firebaseConfig) {
   // Mitane ka log usi id par banta hai jo entry ki thi, rules isi se check karte hain
   const log = (b, id, l) => b.set(ref('logs', id), { ...l, by: who, uid: auth.currentUser?.uid || '', at: F.serverTimestamp() });
 
+  const voiceDoc = (b, id, v) => { if (v) b.set(ref('voices', id), { data: F.Bytes.fromUint8Array(v.bytes), type: v.type }); return v ? { voice: true } : {}; };
+
   return {
     demo: false,
+    async getVoice(id) { const d = (await F.getDoc(ref('voices', id))).data(); return d && { bytes: d.data.toUint8Array(), type: d.type }; },
     onUser(cb) {
       let off = () => {};
       F.onAuthStateChanged(auth, u => {
@@ -63,16 +67,17 @@ export function createStore(onError, config = firebaseConfig) {
       send(b);
     },
     deleteExpense(month, e, l) { const b = F.writeBatch(db); log(b, e.id, l); b.delete(ref('months', String(month), 'expenses', e.id)); send(b); },
-    addUdhar({ day, customer, name, type, amount, note }) {
+    addUdhar({ day, customer, name, type, amount, note, voice }) {
       const b = F.writeBatch(db), c = customer ? ref('customers', customer.id) : F.doc(col('customers'));
       b.set(c, { name, balance: inc(type === 'udhar' ? amount : -amount) }, { merge: true });
-      b.set(F.doc(col('udhar')), { day, customerId: c.id, name, type, amount, note, by: who, at: Date.now() });
+      const r = F.doc(col('udhar'));
+      b.set(r, { day, customerId: c.id, name, type, amount, note, by: who, at: Date.now(), ...voiceDoc(b, r.id, voice) });
       b.set(dayRef(day), { day, [type]: inc(amount) }, { merge: true });
       send(b);
     },
     deleteUdhar(e, l) {
       const b = F.writeBatch(db); log(b, e.id, l);
-      b.delete(ref('udhar', e.id));
+      b.delete(ref('udhar', e.id)); if (e.voice) b.delete(ref('voices', e.id));
       b.set(ref('customers', e.customerId), { balance: inc(e.type === 'udhar' ? -e.amount : e.amount) }, { merge: true });
       b.set(dayRef(e.day), { day: e.day, [e.type]: inc(-e.amount) }, { merge: true });
       send(b);
@@ -83,15 +88,16 @@ export function createStore(onError, config = firebaseConfig) {
       b.set(dayRef(day), d, { merge: true });
       send(b);
     },
-    addPurchase({ day, supplier, amount, note }) {
+    addPurchase({ day, supplier, amount, note, voice }) {
       const b = F.writeBatch(db);
-      b.set(F.doc(col('days', String(day), 'purchases')), { supplier, amount, note, by: who, at: Date.now() });
+      const r = F.doc(col('days', String(day), 'purchases'));
+      b.set(r, { supplier, amount, note, by: who, at: Date.now(), ...voiceDoc(b, r.id, voice) });
       b.set(dayRef(day), { day, maal: inc(amount) }, { merge: true });
       send(b);
     },
     deletePurchase(day, p, l) {
       const b = F.writeBatch(db); log(b, p.id, l);
-      b.delete(ref('days', String(day), 'purchases', p.id));
+      b.delete(ref('days', String(day), 'purchases', p.id)); if (p.voice) b.delete(ref('voices', p.id));
       b.set(dayRef(day), { day, maal: inc(-p.amount) }, { merge: true });
       send(b);
     }

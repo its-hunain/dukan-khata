@@ -50,6 +50,15 @@ button.plain{min-height:50px;border:1.5px solid #8fae9a;background:none;border-r
 main>button.plain{margin-top:18px;width:100%}
 button.danger{min-height:50px;border:0;background:var(--laal);color:#fff;border-radius:10px;font-weight:700}
 
+.mic{display:flex;gap:8px}
+.mic input{min-width:0;flex:1}
+.micbtn{width:56px;height:52px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:var(--jild);color:#fff}
+.micbtn.on{background:var(--laal);animation:bolo 1s infinite alternate}
+@keyframes bolo{to{box-shadow:0 0 0 6px #b3202c40}}
+.micinfo{display:flex;flex-wrap:wrap;gap:8px;font-size:16px;font-weight:600;color:var(--laal);margin-top:-6px}
+.play{min-height:44px;padding:0 14px;border:1.5px solid #8fae9a;border-radius:22px;background:#fff;color:var(--jild);font-weight:700;font-size:15px}
+.rows .who .play{justify-self:start;margin-top:4px}
+
 .switch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
 .switch span{display:grid;place-items:center;height:50px;border:1.5px solid #8fae9a;border-radius:8px;font-weight:700}
@@ -109,4 +118,4 @@ dialog h3{font-size:22px;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:13px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:.18s;z-index:20;width:max-content;max-width:calc(100vw - 32px);font-weight:600}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast.bad{background:var(--laal)}
-@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}.micbtn.on{animation:none}}

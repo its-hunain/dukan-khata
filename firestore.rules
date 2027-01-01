@@ -55,6 +55,14 @@ service cloud.firestore {
       allow delete: if resource != null && canUse(resource.data.day) && logged(id);
     }
 
+    // Awaz: entry ke sath banti hai aur usi ke sath mitti hai
+    match /voices/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.data is bytes && request.resource.data.data.size() < 700000
+        && request.resource.data.type is string && request.resource.data.type.size() < 60;
+      allow delete: if isMember() && logged(id);
+    }
+
     match /days/{d} {
       allow read: if isMember();
       allow create: if canUse(int(d)) && request.resource.data.day == int(d);

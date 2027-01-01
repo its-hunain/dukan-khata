@@ -1,6 +1,8 @@
 import { firebaseConfig } from './firebase-config.js';
 import { today, addDays, monthOf, addMonths, monthName, dayName, dayLong, dayShort, rs, num, digits, norm } from './util.js';
 
+import { addMic, playVoice } from './voice.js';
+
 const $ = id => document.getElementById(id);
 const h = (tag, cls, text, on) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (on) e.onclick = on; return e; };
 const show = id => ['loading', 'login', 'blocked', 'app'].forEach(x => $(x).hidden = x !== id);
@@ -116,7 +118,7 @@ function drawLogs(l) {
 }
 
 // ---------- udhar ----------
-const uf = $('udharForm');
+const uf = $('udharForm'), uMic = addMic(uf.note, toast);
 const findCust = () => customers.find(c => norm(c.name) === norm(uf.name.value));
 uf.name.oninput = drawSuggest;
 uf.querySelectorAll('[name=type]').forEach(r => r.onchange = () => {
@@ -131,17 +133,20 @@ function drawSuggest() {
   m.forEach(c => { const b = h('button', '', c.name, () => { uf.name.value = c.name; drawSuggest(); uf.amount.focus(); }); b.type = 'button'; box.append(b); });
   if (!m.length) box.append(h('p', '', uf.type.value === 'udhar' ? 'Naya naam. Khata khud ban jayega.' : 'Ye naam khate mein nahi hai.'));
 }
-uf.onsubmit = e => {
+uf.onsubmit = async e => {
   e.preventDefault();
   const type = uf.type.value, c = findCust(), name = c ? c.name : uf.name.value.trim().replace(/\s+/g, ' ');
   if (!name) { toast('Naam likhein.', true); return uf.name.focus(); }
   if (type === 'wapsi' && !c) { toast('Ye naam khate mein nahi hai.', true); return uf.name.focus(); }
   const amount = amountOf(uf); if (amount == null) return;
-  store.addUdhar({ day, customer: c, name, type, amount, note: uf.note.value.trim() });
+  const d = day, b = uf.querySelector('.primary'); if (b.disabled) return;
+  b.disabled = true; const voice = await uMic.finish(); b.disabled = false;
+  store.addUdhar({ day: d, customer: c, name, type, amount, note: uf.note.value.trim(), voice }); uMic.clear();
   toast(`${name}: ${rs(amount)} ${type === 'udhar' ? 'udhar' : 'wapsi'} likh di`.replace('udhar likh di', 'udhar likh diya'));
   uf.reset(); uf.querySelector('.primary').textContent = 'Udhar likhein'; drawSuggest(); // wapas 'Udhar diya' par document.activeElement.blur();
 };
-const sub = e => [e.note, e.by].filter(Boolean).join(' · ');
+// Urdu note aur English naam ek line mein ulat palat na hon
+const sub = e => [e.note && `\u2068${e.note}\u2069`, e.by].filter(Boolean).join(' · ');
 function row(title, small, amt, cls, onDel, onOpen) {
   const li = h('li'), w = h(onOpen ? 'button' : 'div', 'who', null, onOpen);
   w.append(h('strong', '', title)); if (small) w.append(h('span', '', small));
@@ -149,13 +154,17 @@ function row(title, small, amt, cls, onDel, onOpen) {
   if (onDel) { const d = h('button', 'del', '×', onDel); d.setAttribute('aria-label', `${title} ${amt} mitaen`); li.append(d); }
   return li;
 }
+function heard(li, e) {
+  if (e.voice) li.querySelector('.who').append(h('button', 'play', '▶ Awaz sunein', () => playVoice(e.id, store.getVoice, toast)));
+  return li;
+}
 const fill = (el, rows, empty) => el.replaceChildren(...(rows.length ? rows : [h('li', 'empty', empty)]));
 const signed = e => (e.type === 'udhar' ? '' : '−') + num(e.amount);
 const newest = (a, b) => b.at - a.at;
 function udharRow(e, title, small) {
-  return row(title, small, signed(e), e.type === 'udhar' ? 'out' : 'in', canWrite(e.day) && (async () => {
+  return heard(row(title, small, signed(e), e.type === 'udhar' ? 'out' : 'in', canWrite(e.day) && (async () => {
     if (await ask('Ye entry mita dein?', `${e.name}, ${rs(e.amount)} ${e.type}, ${dayLong(e.day)}. Baqi raqam khud theek ho jayegi.`)) { store.deleteUdhar(e, logDay(e.day, `${e.name} ka ${rs(e.amount)} ${e.type} mitaya`, e)); toast('Entry mita di'); }
-  }));
+  })), e);
 }
 function drawUdhar(list) {
   const s = list.filter(e => e.type === 'udhar').reduce((a, e) => a + e.amount, 0);
@@ -189,7 +198,7 @@ $('lClose').onclick = closeLedger;
 $('ledger').onclose = () => { ledgerSub?.(); ledgerSub = ledgerId = null; };
 
 // ---------- din ka hisaab ----------
-const cf = $('colForm'), mf = $('maalForm');
+const cf = $('colForm'), mf = $('maalForm'), mMic = addMic(mf.note, toast);
 const hasCol = d => d.collection != null;
 function drawDay(d) {
   dayDoc = d; const maal = d.maal || 0;
@@ -209,18 +218,20 @@ cf.onsubmit = async e => {
   if (old != null && !await ask('Collection badal dein?', `${rs(old)} ki jagah ${rs(n)} ho jayegi.`, 'Badal dein')) return;
   colDirty = false; store.setCollection(d, n, old != null ? logDay(d, `collection ${rs(old)} se ${rs(n)} kar di`, { by: dayDoc.collectionBy }) : null); toast(`Collection ${rs(n)} save ho gayi`); document.activeElement.blur();
 };
-mf.onsubmit = e => {
+mf.onsubmit = async e => {
   e.preventDefault();
   const supplier = mf.supplier.value.trim(); if (!supplier) { toast('Maal walay ka naam likhein.', true); return mf.supplier.focus(); }
   const amount = amountOf(mf); if (amount == null) return;
-  store.addPurchase({ day, supplier, amount, note: mf.note.value.trim() });
+  const d = day, b = mf.querySelector('.primary'); if (b.disabled) return;
+  b.disabled = true; const voice = await mMic.finish(); b.disabled = false;
+  store.addPurchase({ day: d, supplier, amount, note: mf.note.value.trim(), voice }); mMic.clear();
   toast(`${supplier}: ${rs(amount)} collection se minus`); mf.reset(); document.activeElement.blur();
 };
 function drawMaal(list) {
   const d = day;
-  fill($('maalList'), list.sort(newest).map(p => row(p.supplier, sub(p), num(p.amount), 'out', canWrite(d) && (async () => {
+  fill($('maalList'), list.sort(newest).map(p => heard(row(p.supplier, sub(p), num(p.amount), 'out', canWrite(d) && (async () => {
     if (await ask('Ye maal mita dein?', `${p.supplier}, ${rs(p.amount)}. Raqam collection mein wapas aa jayegi.`)) { store.deletePurchase(d, p, logDay(d, `${p.supplier} ki ${rs(p.amount)} payment mitayi`, p)); toast('Entry mita di'); }
-  }))), 'Is din koi maal nahi aya.');
+  })), p)), 'Is din koi maal nahi aya.');
 }
 
 // ---------- mahina ----------
