@@ -4,11 +4,8 @@ Chhoti grocery shop ke liye PWA: udhar, rooz ki collection, maal ki payment, duk
 
 ## Setup
 
-### 1. Firebase project
-1. https://console.firebase.google.com par naya project banaein.
-2. **Authentication** > Sign-in method > **Email/Password** on karein.
-3. **Firestore Database** > Create database > **production mode**. Database ka naam `(default)` rehne dein.
-4. **Project settings** > Your apps > Web app (`</>`) banaein. Jo config mile us ki values `docs/firebase-config.js` mein daalein. Ye values khufia nahi hotin, data ki hifazat `firestore.rules` karti hain.
+### 1. Firebase project (ho gaya)
+Project `dukan-khata-ece17`: Email/Password login on, Firestore Standard `(default)` Mumbai (`asia-south1`) mein, `firestore.rules` publish, aur web config `docs/firebase-config.js` mein.
 
 ### 2. Do accounts
 1. Authentication > Users > **Add user**: ek walid sahib ka, ek worker ka (email + password).
@@ -25,8 +22,7 @@ Chhoti grocery shop ke liye PWA: udhar, rooz ki collection, maal ki payment, duk
 ### 3. Online karna
 App GitHub Pages par hai: **https://its-hunain.github.io/dukan-khata/**
 
-1. **Rules:** Firebase console > Firestore Database > **Rules** mein `firestore.rules` ka poora text paste kar ke **Publish** karein. Ye config daalne se pehle karein.
-2. **Config:** GitHub par `docs/firebase-config.js` kholein, pencil se edit kar ke apni values daalein aur commit karein. Chand minute mein link demo se asli app ban jata hai.
+Repo ki Settings > Pages mein Branch `main`, folder `/docs`.
 
 `main` par har commit ke baad site khud update hoti hai.
 
