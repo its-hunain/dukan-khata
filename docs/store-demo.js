@@ -52,7 +52,7 @@ export function createStore() {
     watchMonth: (m, cb) => watch(() => Object.values(s.days).filter(d => Math.floor(d.day / 100) === m), cb),
     watchExpenses: (m, cb) => watch(() => s.expenses.filter(e => e.month === m), cb),
     watchLogs: (m, cb) => watch(() => s.logs.filter(l => l.month === m), cb),
-    watchMembers: cb => watch(() => [{ role: 'owner', name: 'Abbu' }, { role: 'worker', name: 'Partner' }], cb),
+    watchMembers: cb => watch(() => [{ role: 'owner', name: 'Irfan' }, { role: 'worker', name: 'Tahir' }], cb),
     addExpense(e) { put(s, 'kharcha', e); changed(); },
     deleteExpense(m, e, l) { log(l); s.expenses = s.expenses.filter(x => x.id !== e.id); changed(); },
     addUdhar(e) { put(s, 'udhar', e); changed(); },

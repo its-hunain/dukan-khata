@@ -232,7 +232,7 @@ function drawMonth() {
   $('mNetT').textContent = (profit < 0 ? 'Nuqsan' : 'Asal profit') + (month === monthOf(today()) ? ' (ab tak)' : '');
   $('mNet').textContent = rs(Math.abs(profit)); $('mNet').className = profit < 0 ? 'out' : '';
   const nm = (r, alt) => (members.find(x => x.role === r)?.name || alt) + (profit < 0 ? ' ka nuqsan' : ' ka hissa');
-  $('s1n').textContent = nm('owner', 'Malik'); $('s2n').textContent = nm('worker', 'Partner');
+  $('s1n').textContent = nm('owner', 'Irfan'); $('s2n').textContent = nm('worker', 'Tahir');
   $('s1').textContent = $('s2').textContent = rs(Math.abs(profit) / 2);
   fill($('khList'), [...expenses].sort(newest).map(e => row(e.title, e.by, num(e.amount), 'out', canWriteMonth(mon) && (async () => {
     if (await ask('Ye kharcha mita dein?', `${e.title}, ${rs(e.amount)}, ${monthName(mon)}. Profit aur dono hissay khud theek ho jayenge.`)) { store.deleteExpense(mon, e, { month: mon, text: `${e.title} ka ${rs(e.amount)} kharcha mitaya`, info: `${monthName(mon)} ka kharcha${wrote(e)}` }); toast('Kharcha mita diya'); }
