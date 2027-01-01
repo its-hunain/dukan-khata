@@ -59,7 +59,6 @@ export function createStore(onError, config = firebaseConfig) {
     watchLogs: (m, cb) => F.onSnapshot(F.query(col('logs'), F.where('month', '==', m)), s => cb(s.docs.map(d => {
       const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, ...x, at: x.at.toMillis() };
     })), onError),
-    watchMembers: cb => list(col('members'), cb),
 
     addExpense({ month, title, amount }) {
       const b = F.writeBatch(db);

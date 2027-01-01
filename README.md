@@ -1,6 +1,6 @@
 # Dukan Khata
 
-Chhoti grocery shop ke liye PWA: udhar, rooz ki collection, maal ki payment, dukan ke kharche, aur mahine ka profit 50/50 hisson mein. Backend Firebase (Auth + Firestore + Hosting).
+Chhoti grocery shop ke liye PWA: udhar, rooz ki collection, maal ki payment, dukan ke kharche, aur mahine ka asal profit. Backend Firebase (Auth + Firestore + Hosting).
 
 ## Setup
 
@@ -21,7 +21,7 @@ Project `dukan-khata-ece17`: Email/Password login on, Firestore Standard `(defau
 | `role` | string | `owner` | `worker` |
 | `name` | string | `Irfan` | `Tahir` |
 
-`name` har entry ke sath aur mahine ke hissay par likha aata hai.
+`name` har entry ke sath likha aata hai.
 
 ### 3. Online karna
 App GitHub Pages par hai: **https://its-hunain.github.io/dukan-khata/**
@@ -36,7 +36,7 @@ Repo ki Settings > Pages mein Branch `main`, folder `/docs`.
 
 ### 5. Asli hisaab se pehle ye check karein
 - [ ] Tahir ke phone se udhar, collection aur maal likhein. Irfan ke phone par foran nazar aana chahiye.
-- [ ] Dono phones par "Mahina" kholein: naam aur dono hissay ek jaise hon.
+- [ ] Dono phones par "Mahina" kholein: profit ek jaisa ho.
 - [ ] Tahir ke phone par parson ka din kholein: hisaab dikhe, likhne ka form na aaye.
 - [ ] Ek test entry mitaein aur collection badlein: Mahina ke neeche "Tabdeeliyan" mein naam aur waqt aana chahiye.
 - [ ] Ek mahine ka hisaab register se mila kar dekh lein.
@@ -48,7 +48,7 @@ Repo ki Settings > Pages mein Branch `main`, folder `/docs`.
 |---|---|---|
 | Udhar, wapsi, collection, maal likhna ya mitana | Koi bhi din | Sirf aaj aur kal |
 | Logon ka khata dekhna | Haan | Haan |
-| Mahine ka hisaab aur hissay dekhna | Haan | Haan |
+| Mahine ka hisaab dekhna | Haan | Haan |
 | Kharche likhna ya mitana | Koi bhi mahina | Is mahine aur pichle mahine |
 
 Har entry par likhne wale ka naam aata hai. Entry mitane ya collection badalne ka record "Tabdeeliyan" mein rehta hai, aur app se koi usay mita nahi sakta.
@@ -56,7 +56,7 @@ Har entry par likhne wale ka naam aata hai. Entry mitane ya collection badalne k
 "Kya liya" aur "Kya maal aya" ke sath mic hai: Android par bola hua Roman Urdu mein khud likha jata hai (net chahiye), iPhone par ya net ke baghair 12 second tak ki awaz record ho kar entry ke sath lagti hai.
 
 ## Hisaab ka tareeqa
-- **Asal profit = kul collection − maal ki payment − dukan ke kharche.** Phir profit ka 50% Irfan ka, 50% Tahir ka. Nuqsan ho to wo bhi aadha aadha dikhta hai.
+- **Asal profit = kul collection − maal ki payment − dukan ke kharche.** Profit dono aapas mein khud baantte hain, app hissay nahi dikhati.
 - Collection hamesha maal walay ko dene se pehle ki poori raqam likhein. Kharche ke liye bhi yehi: jo raqam collection ginne se pehle galle se nikal chuki ho usay dobara kharche mein na likhein.
 - Jo udhar wapas nahi aya wo profit mein shamil nahi. Dukan mein para maal bhi alag se nahi gina jata.
 - Udhar aur wapsi collection mein khud jama ya minus nahi hote. Wapsi ka cash galle mein hai to wo collection ki ginti mein pehle se shamil hoga.

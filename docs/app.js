@@ -22,7 +22,7 @@ const { createStore } = firebaseConfig.apiKey ? await import('./store-firebase.j
 const store = createStore(onError);
 
 let user = null, tab = 'udhar', day = today(), month = monthOf(day), seenToday = day;
-let members = [], memSub = null, monthDays = [], expenses = [];
+let monthDays = [], expenses = [];
 let customers = [], dayDoc = {}, colDirty = false;
 let viewSubs = [], custSub = null, ledgerSub = null;
 const isOwner = () => user?.role === 'owner';
@@ -36,14 +36,13 @@ store.onUser(u => {
   const same = u && user && u.uid === user.uid && u.role === user.role;
   user = u?.role ? u : null;
   if (same) return;
-  stop(viewSubs); custSub?.(); memSub?.(); custSub = memSub = null; closeLedger();
+  stop(viewSubs); custSub?.(); custSub = null; closeLedger();
   if (!u) return show('login');
   if (!u.role) { $('uid').textContent = u.uid; return show('blocked'); }
   show('app');
   $('demoBar').hidden = !store.demo;
   document.querySelector('#v-mahina [data-logout]').hidden = store.demo;
   custSub = store.watchCustomers(c => { customers = c; drawCustomers(); drawSuggest(); drawMonthBaqi(); });
-  memSub = store.watchMembers(m => { members = m; if (tab === 'mahina') drawMonth(); });
   tab = 'udhar'; day = today(); open();
   if (!store.demo) navigator.storage?.persist?.();
 });
@@ -242,15 +241,12 @@ function drawMonth() {
   $('mKh').textContent = kh ? '− ' + rs(kh) : rs(0);
   $('mNetT').textContent = (profit < 0 ? 'Nuqsan' : 'Asal profit') + (month === monthOf(today()) ? ' (ab tak)' : '');
   $('mNet').textContent = rs(Math.abs(profit)); $('mNet').className = profit < 0 ? 'out' : '';
-  const nm = (r, alt) => (members.find(x => x.role === r)?.name || alt) + (profit < 0 ? ' ka nuqsan' : ' ka hissa');
-  $('s1n').textContent = nm('owner', 'Irfan'); $('s2n').textContent = nm('worker', 'Tahir');
-  $('s1').textContent = $('s2').textContent = rs(Math.abs(profit) / 2);
   fill($('khList'), [...expenses].sort(newest).map(e => row(e.title, e.by, num(e.amount), 'out', canWriteMonth(mon) && (async () => {
-    if (await ask('Ye kharcha mita dein?', `${e.title}, ${rs(e.amount)}, ${monthName(mon)}. Profit aur dono hissay khud theek ho jayenge.`)) { store.deleteExpense(mon, e, { month: mon, text: `${e.title} ka ${rs(e.amount)} kharcha mitaya`, info: `${monthName(mon)} ka kharcha${wrote(e)}` }); toast('Kharcha mita diya'); }
+    if (await ask('Ye kharcha mita dein?', `${e.title}, ${rs(e.amount)}, ${monthName(mon)}. Profit khud theek ho jayega.`)) { store.deleteExpense(mon, e, { month: mon, text: `${e.title} ka ${rs(e.amount)} kharcha mitaya`, info: `${monthName(mon)} ka kharcha${wrote(e)}` }); toast('Kharcha mita diya'); }
   }))), 'Is mahine abhi koi kharcha nahi likha.');
   $('mUdhar').textContent = rs(sum('udhar')); $('mWapsi').textContent = rs(sum('wapsi'));
   const used = days.filter(d => hasCol(d) || d.maal).sort((a, b) => b.day - a.day), missing = used.filter(d => !hasCol(d)).length;
-  $('mWarn').hidden = !missing; $('mWarn').textContent = `${missing} din maal aya lekin collection nahi likhi gayi. Hissa baantne se pehle wo likh lein, warna profit kam nazar aayega.`;
+  $('mWarn').hidden = !missing; $('mWarn').textContent = `${missing} din maal aya lekin collection nahi likhi gayi. Wo likh lein, warna profit kam nazar aayega.`;
   const head = h('div', 'h'); ['Din', 'Collection', 'Maal', 'Baqi'].forEach(t => head.append(h('span', '', t)));
   $('dayList').replaceChildren(...(used.length ? [head, ...used.map(d => {
     const b = h('button', '', null, () => { day = d.day; tab = 'din'; open(); scrollTo(0, 0); });
