@@ -1,11 +1,10 @@
-// Mic: bola hua likh deta hai. Phone na likh sake ya net na ho to chhoti si awaz record karta hai.
-// iPhone ki Home Screen app mein SpeechRecognition kabhi chup chaap atak jata hai (na result, na error), is liye wahan waqt ki had hai.
+// Mic: Android par bola hua khud likhta hai. Na likh sake ya net na ho to chhoti si awaz record karta hai.
+// iPhone ki Home Screen app mein SpeechRecognition result nahi deta (asli phone par dekha), is liye wahan field khol kar keyboard ka apna mic.
 import { roman } from './roman.js';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const MAX_SEC = 12, MAX_BYTES = 600000;
-const WAIT_MS = 7000;
-let canType = !!SR;
+let canType = !!SR && !iOS;
 const ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
 
@@ -27,34 +26,28 @@ export function addMic(input, toast) {
   function clear() { gen++; stop?.(); voice = null; if (url) URL.revokeObjectURL(url); url = null; show(); }
 
   function dictate() {
-    const r = new SR(), base = input.value.trim(), g = gen; let fallback = false, heard = false, over = false, t, why = 'khamosh';
+    const r = new SR(), base = input.value.trim(), g = gen; let fallback = false, over = false, t;
     r.lang = 'hi-IN'; r.interimResults = true;
     busy('Bolein, sun raha hun… rokne ke liye dobara dabayein');
     done = new Promise(ok => {
       const end = () => {
         if (over) return; over = true; clearTimeout(t); stop = null; busy();
         try { r.abort?.(); } catch {}
-        if (iOS && !heard && !fallback) { fallback = true; canType = false; }
-        if (fallback && g === gen && !saving) { toast(`Likha nahi gaya (${why}). Dobara bolein, awaz record ho rahi hai.`, true); record(); }
+        if (fallback && g === gen && !saving) { toast('Likha nahi gaya. Dobara bolein, awaz record ho rahi hai.', true); record(); }
         ok();
       };
       stop = () => { clearTimeout(t); t = setTimeout(end, 1500); try { r.stop(); } catch { end(); } };
       r.onresult = e => {
         const said = roman([...e.results].map(x => x[0].transcript).join(' ')).replace(/\s+/g, ' ').trim();
         if (over || !said) return;
-        heard = true; if (g === gen) input.value = [base, said].filter(Boolean).join(' ').slice(0, 100);
-        // iPhone aksar khud nahi rukta: 2.5 second khamoshi par band
-        if (iOS && stop) { clearTimeout(t); t = setTimeout(() => stop?.(), 2500); }
+        if (g === gen) input.value = [base, said].filter(Boolean).join(' ').slice(0, 100);
       };
       r.onerror = e => {
-        why = e.error;
-        if (e.error === 'no-speech') { heard = true; toast('Awaz nahi aayi, dobara bolein.', true); }
-        else if (e.error === 'not-allowed') { if (iOS) { fallback = true; canType = false; } else toast('Mic ki ijazat dein, phir dobara dabayein.', true); }
+        if (e.error === 'no-speech') toast('Awaz nahi aayi, dobara bolein.', true);
+        else if (e.error === 'not-allowed') toast('Mic ki ijazat dein, phir dobara dabayein.', true);
         else if (e.error !== 'aborted') { fallback = true; if (e.error !== 'network') canType = false; }
-        if (iOS) end();
       };
       r.onend = end;
-      if (iOS) t = setTimeout(end, WAIT_MS);
       try { r.start(); } catch { fallback = true; canType = false; end(); }
     });
   }
@@ -88,7 +81,13 @@ export function addMic(input, toast) {
 
   // Keyboard ke Hindi mic se bola hua bhi Roman mein badal jaye
   input.addEventListener('blur', () => { input.value = roman(input.value); });
-  btn.onclick = () => { if (stop) return stop(); document.activeElement?.blur(); canType && navigator.onLine ? dictate() : record(); };
+  // Hint blur par nahi hatate: warna form hilta hai aur save button ka tap khali jata hai
+  input.addEventListener('input', () => { if (!stop) show(); });
+  btn.onclick = () => {
+    if (stop) return stop();
+    if (iOS && navigator.onLine) { input.focus(); return show('Ab keyboard ke neeche wala 🎤 dabayein aur bolein'); }
+    document.activeElement?.blur(); canType && navigator.onLine ? dictate() : record();
+  };
   return {
     clear,
     // Save dabate waqt mic chal raha ho to pehle us ka kaam poora hone dein

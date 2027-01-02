@@ -53,7 +53,7 @@ Repo ki Settings > Pages mein Branch `main`, folder `/docs`.
 
 Har entry par likhne wale ka naam aata hai. Entry mitane ya collection badalne ka record "Tabdeeliyan" mein rehta hai, aur app se koi usay mita nahi sakta.
 
-"Kya liya" aur "Kya maal aya" ke sath mic hai: bola hua Roman Urdu mein khud likha jata hai (net chahiye). Phone na likh sake ya net na ho to 12 second tak ki awaz record ho kar entry ke sath lagti hai. iPhone par Settings > General > Keyboard > Enable Dictation on hona chahiye.
+"Kya liya" aur "Kya maal aya" ke sath mic hai. Android: bola hua Roman Urdu mein khud likha jata hai. iPhone: mic dabane se keyboard khulta hai, phir keyboard ka apna mic dabana hai (Settings > General > Keyboard > Enable Dictation on ho). Net na ho to 12 second tak ki awaz record ho kar entry ke sath lagti hai.
 
 ## Hisaab ka tareeqa
 - **Asal profit = kul collection − maal ki payment − dukan ke kharche.** Profit dono aapas mein khud baantte hain, app hissay nahi dikhati.

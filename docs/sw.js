@@ -1,5 +1,5 @@
 // App ki files phone mein rakhta hai taake net ke baghair bhi khule. Data Firestore khud sambhalta hai.
-const CACHE = 'dukan-v12';
+const CACHE = 'dukan-v13';
 const FILES = ['./', 'styles.css', 'app.js', 'util.js', 'voice.js', 'roman.js', 'store-firebase.js', 'store-demo.js', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('dukan-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
