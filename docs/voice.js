@@ -1,4 +1,4 @@
-// Mic: Android par bola hua khud likhta hai. Na likh sake ya net na ho to chhoti si awaz record karta hai.
+// Mic: Android par bola hua Urdu mein khud likhta hai. Na likh sake ya net na ho to chhoti si awaz record karta hai.
 // iPhone ki Home Screen app mein SpeechRecognition result nahi deta (asli phone par dekha), is liye wahan field khol kar keyboard ka apna mic.
 import { roman } from './roman.js';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -27,7 +27,7 @@ export function addMic(input, toast) {
 
   function dictate() {
     const r = new SR(), base = input.value.trim(), g = gen; let fallback = false, over = false, t;
-    r.lang = 'hi-IN'; r.interimResults = true;
+    r.lang = 'ur-PK'; r.interimResults = true;
     busy('Bolein, sun raha hun… rokne ke liye dobara dabayein');
     done = new Promise(ok => {
       const end = () => {
@@ -38,7 +38,7 @@ export function addMic(input, toast) {
       };
       stop = () => { clearTimeout(t); t = setTimeout(end, 1500); try { r.stop(); } catch { end(); } };
       r.onresult = e => {
-        const said = roman([...e.results].map(x => x[0].transcript).join(' ')).replace(/\s+/g, ' ').trim();
+        const said = [...e.results].map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
         if (over || !said) return;
         if (g === gen) input.value = [base, said].filter(Boolean).join(' ').slice(0, 100);
       };
