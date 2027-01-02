@@ -1,5 +1,6 @@
 // Mic: Android par bola hua Urdu mein khud likhta hai. Na likh sake ya net na ho to chhoti si awaz record karta hai.
-// iPhone ki Home Screen app mein SpeechRecognition result nahi deta (asli phone par dekha), is liye wahan field khol kar keyboard ka apna mic.
+// iPhone ki Home Screen app mein SpeechRecognition result nahi deta (asli phone par dekha), aur Apple mein Urdu hai hi nahi,
+// is liye wahan awaz record kar ke AI se likhwate hain (transcribe). Wo band ho to keyboard ka apna mic.
 import { roman } from './roman.js';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -8,7 +9,7 @@ let canType = !!SR && !iOS;
 const ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
 
-export function addMic(input, toast) {
+export function addMic(input, toast, transcribe) {
   const wrap = el('span', 'mic'), btn = el('button', 'micbtn'), info = el('div', 'micinfo');
   btn.type = 'button'; btn.innerHTML = ICON; btn.setAttribute('aria-label', 'Bol kar batayein');
   input.dir = 'auto'; input.replaceWith(wrap); wrap.append(input, btn); wrap.closest('label').after(info); info.hidden = true;
@@ -62,7 +63,7 @@ export function addMic(input, toast) {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         if (cancelled || g !== gen) return;
         const mimeType = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
-        const m = new MediaRecorder(stream, { ...(mimeType && { mimeType }), audioBitsPerSecond: 24000 }), parts = [];
+        const m = new MediaRecorder(stream, { ...(mimeType && { mimeType }), audioBitsPerSecond: 32000 }), parts = [];
         m.ondataavailable = e => e.data.size && parts.push(e.data);
         const ended = new Promise(r => m.onstop = r), finish = () => m.state !== 'inactive' && m.stop();
         m.start(); stop = finish; busy('Bolein, record ho raha hai… rokne ke liye dobara dabayein');
@@ -73,6 +74,15 @@ export function addMic(input, toast) {
         if (blob.size > MAX_BYTES) return toast('Awaz lambi ho gayi, thora chhota bolein.', true);
         voice = { bytes: new Uint8Array(await blob.arrayBuffer()), type: blob.type };
         if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
+        if (iOS && transcribe && navigator.onLine) {
+          stop = () => {}; busy('Likh raha hun…');
+          try {
+            const text = await transcribe(voice);
+            if (g !== gen) return;
+            if (text) { input.value = [input.value.trim(), text].filter(Boolean).join(' ').slice(0, 100); } else toast('Awaz nahi aayi, dobara bolein.', true);
+            voice = null;
+          } catch (e) { console.error(e); if (g === gen) toast('Likha nahi gaya, awaz save rahegi.', true); }
+        }
       } catch (e) {
         toast(e?.name === 'NotAllowedError' ? 'Mic ki ijazat dein, phir dobara dabayein.' : 'Is phone par mic nahi chala.', true);
       } finally { stream?.getTracks().forEach(t => t.stop()); stop = null; busy(); }
@@ -85,7 +95,7 @@ export function addMic(input, toast) {
   input.addEventListener('input', () => { if (!stop) show(); });
   btn.onclick = () => {
     if (stop) return stop();
-    if (iOS && navigator.onLine) { input.focus(); return show('Ab keyboard ke neeche wala 🎤 dabayein aur bolein'); }
+    if (iOS && navigator.onLine && !transcribe) { input.focus(); return show('Ab keyboard ke neeche wala 🎤 dabayein aur bolein'); }
     document.activeElement?.blur(); canType && navigator.onLine ? dictate() : record();
   };
   return {

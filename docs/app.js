@@ -117,7 +117,7 @@ function drawLogs(l) {
 }
 
 // ---------- udhar ----------
-const uf = $('udharForm'), uMic = addMic(uf.note, toast);
+const uf = $('udharForm'), uMic = addMic(uf.note, toast, store.transcribe);
 const findCust = () => customers.find(c => norm(c.name) === norm(uf.name.value));
 uf.name.oninput = drawSuggest;
 uf.querySelectorAll('[name=type]').forEach(r => r.onchange = () => {
@@ -197,7 +197,7 @@ $('lClose').onclick = closeLedger;
 $('ledger').onclose = () => { ledgerSub?.(); ledgerSub = ledgerId = null; };
 
 // ---------- din ka hisaab ----------
-const cf = $('colForm'), mf = $('maalForm'), mMic = addMic(mf.note, toast);
+const cf = $('colForm'), mf = $('maalForm'), mMic = addMic(mf.note, toast, store.transcribe);
 const hasCol = d => d.collection != null;
 function drawDay(d) {
   dayDoc = d; const maal = d.maal || 0;

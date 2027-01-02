@@ -6,5 +6,7 @@ export const firebaseConfig = {
   projectId: "dukan-khata-ece17",
   storageBucket: "dukan-khata-ece17.firebasestorage.app",
   messagingSenderId: "512707568715",
-  appId: "1:512707568715:web:f7ad307eb5e9596a9599ce"
+  appId: "1:512707568715:web:f7ad307eb5e9596a9599ce",
+  // App Check ki reCAPTCHA Enterprise site key. Khali ho to iPhone par AI se likhna band rehta hai.
+  recaptchaKey: ""
 };
